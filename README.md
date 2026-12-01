@@ -2,7 +2,7 @@
 
 AirHaptics turns a Fitbit Air into a wrist alert for Apple Shortcuts. It provides a three-pulse low-battery alert and a two-pulse charging-complete alert by default. You can also run a short vibration, choose a custom pattern, or read the Fitbit battery in a Shortcut. The app uses local Bluetooth and stores your device keys in the iPhone Keychain.
 
-The source is based on [Pebble at ac1b90f](https://github.com/medpar/pebble/tree/ac1b90fc08f923efe0d5f2d3621119f7835fea35). The independent project has no affiliation with Google, Fitbit, or Apple. Its iOS build, Shortcuts registration and locked-phone delivery require the device checks below.
+The source is based on [Pebble at ac1b90f](https://github.com/medpar/pebble/tree/ac1b90fc08f923efe0d5f2d3621119f7835fea35). The independent project has no affiliation with Google, Fitbit, or Apple. The simulator and unsigned iPhone builds were verified with Xcode 27.2. Shortcuts registration and locked-phone delivery still require the device checks below.
 
 ## Build and install
 
@@ -39,6 +39,15 @@ CMake 3.25+, Git and curl are sufficient to prepare and build the app. The Pytho
 Apple’s free Personal Team permits testing on personal devices. Provisioning profiles expire after seven days, so rebuild and reinstall before relying on the next alert. Apple also limits free teams to 10 App IDs and three devices per platform, with seven-day registration periods. Capabilities and distribution options are limited. AirHaptics uses the Bluetooth usage description and `bluetooth-central` background mode in its Info.plist. The app target contains the App Intents. It uses the default Keychain access group and local notifications without push, HealthKit, App Groups or other optional entitlements. [Apple developer account limits](https://developer.apple.com/help/account/basics/about-your-developer-account)
 
 ### Simulator
+
+Install an iOS Simulator runtime in **Xcode → Settings → Components**. Generate and open the simulator project, select an iPhone simulator next to the AirHaptics scheme, then press **⌘R**. [Install a simulator runtime](https://developer.apple.com/documentation/Xcode/downloading-and-installing-additional-xcode-components)
+
+```sh
+./scripts/generate-xcode.sh simulator
+open .private/simulator-project/AirHaptics.xcodeproj
+```
+
+For a command-line run, start an iPhone simulator first.
 
 ```sh
 ./scripts/build-simulator.sh

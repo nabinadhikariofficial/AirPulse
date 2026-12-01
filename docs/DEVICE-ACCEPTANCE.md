@@ -6,9 +6,10 @@
 | --- | --- |
 | Original Pebble source | Cloned at `ac1b90fc08f923efe0d5f2d3621119f7835fea35`. Prepared the hash-checked native dependencies. |
 | Original Pebble offline suite | Passed the encrypted synthetic native transport, parser, fitness and persistence executables and 29 Python tests. |
-| Original Pebble iOS simulator build | Blocked. CMake could not create an Xcode project using the installed Command Line Tools. |
+| Original Pebble iOS simulator build | Passed with Xcode 27.2 after full Xcode and the iOS SDK were installed. Xcode reported the same training-artifact archive error as the AirHaptics simulator build. |
 | AirHaptics offline suite | Passed the pattern, intent-input, key abstraction, diagnostic, restoration, recovery, cancellation, serialization, timeout and retry checks. The retained Pebble suites also passed. |
-| AirHaptics iOS simulator or signed phone build | Blocked on full Xcode and the iOS SDK on this Mac. |
+| AirHaptics simulator build | Passed with Xcode 27.2. The bundle contains extracted App Intents metadata. Xcode reported a simulator training-artifact archive error during the successful build. No simulator runtime was installed for a launch test. |
+| AirHaptics iPhone build | Unsigned arm64 build passed with Xcode 27.2 and produced App Intents metadata. Signing and installation remain pending. |
 | Supplemental Swift compiler check | Compiled the source to Swift intermediate code against the local Catalyst SDK, using the equivalent SwiftUI state property wrapper in temporary copies because the Command Line Tools lack its macro plugin. |
 | Physical Fitbit, native Shortcuts or iPhone lock screen | Pending. No iPhone or Fitbit was used for physical verification in this session. There are no physical latency measurements. |
 
