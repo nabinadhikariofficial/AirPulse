@@ -1,0 +1,27 @@
+# Architecture and upstream audit
+
+AirHaptics forks the interoperability code from [Pebble ac1b90f](https://github.com/medpar/pebble/tree/ac1b90fc08f923efe0d5f2d3621119f7835fea35). Pebble is a SwiftUI app with a shared service graph, a main-queue CoreBluetooth delegate that drives a native transport, and a Swift transaction state machine. Its upstream documentation distinguishes what was verified on a Fitbit Air from what was inferred from protocol research. [Pebble protocol and research](https://github.com/medpar/pebble/blob/ac1b90fc08f923efe0d5f2d3621119f7835fea35/docs/PROTOCOL.md)
+
+| Pebble component | AirHaptics |
+| --- | --- |
+| CoreBluetooth service discovery and Gattlink I/O | Retains the upstream service and characteristic constants, notifications, FIFO backpressure and native work timer. Adds explicit selection by CoreBluetooth UUID, on-demand reconnect and cleanup of restored links. |
+| Golden Gate, Gattlink, NIP, DTLS, CoAP | Uses the original C bridge, pinned Golden Gate and Mbed TLS, Apple RNG, NIP teardown patch and synthetic native peer. BLE carries fragmented IPv4/UDP. The Fitbit initiates PSK DTLS, and the bridge matches its key identity against the imported keys. CoAP routes are fixed in the C bridge. |
+| Protobuf | Copies the bounded upstream parser. Device battery comes from observed DeviceInfo field 13. The haptic parser preserves unrelated fields when replacing intensity. |
+| JSON import and Keychain | Retains Pebble’s two 16-byte keys and distinct numeric IDs format. Uses a SwiftUI document importer and device-scoped Keychain entries with After First Unlock, This Device Only accessibility. |
+| Haptic pulse transaction | Uses the upstream alternate–hold–restore preview, including its preset timing. Checks CoAP acknowledgements, records the original before the first write, and verifies at the end. An explicit override can use Low as the preview when the original is Off and Off and Low are both advertised. |
+| Buzz Band App Intent | Keeps in-app background App Intents with `openAppWhenRun = false` and the default lock-screen authentication policy. All six intents and the SwiftUI views share the same runtime. |
+| Optional keep-alive | Pebble uses a silent AVAudioEngine loop and VoIP/audio/fetch modes for certain alerts. Its documented background call test does not establish a cold, locked Shortcuts run. AirHaptics uses Bluetooth central mode and a finite session background task. |
+| App UI and alerts | SwiftUI tabs cover band setup, Shortcuts, local patterns and diagnostics. Runtime navigation has no alarm editing, health synchronization, call observer, webhook or analytics code. |
+| Build and tests | Preserves upstream preparation, dependency pins, bridging header, transport test and offline suites. CMake generates a signed-device or simulator Xcode project. |
+
+## Session and recovery
+
+`Runtime` owns the adapter, pending operations and activity. `SessionGate` bounds the wait for a request and admits only one at a time on the main actor. CoreBluetooth and the C bridge also run on the main queue as required by the bridge. A finishing BLE connection gates the next connection until its disconnect delegate arrives. The adapter filters by the selected peripheral UUID. Available device keys establish readiness for a handshake. Only a successful DTLS session verifies authentication.
+
+The connect timeout is configurable. There is one optional retry after a disconnect or discovery miss, with a short backoff. Individual CoAP operations and the overall session are bounded. iOS is free to shorten the execution window. There is no periodic Fitbit or iPhone battery automation polling. The phone battery UI reads iOS battery notifications for display.
+
+`Haptics` depends on the band and journal protocols. It reads capabilities and current intensity, writes a protected, atomic journal for the selected band, then applies the verified preview mechanism. The alternate and original writes each receive an acknowledgement before another command is issued. A fresh read verifies the original after the pattern. Cancellation during the confirmed preview hold attempts a bounded restore on the current link. If a command or read-back times out, the journal survives. A reconnect reads the current setting before any operation. It restores when the current setting matches the recorded alternate, clears an already-restored journal, and preserves a conflicting setting for manual review. A recovery check can itself trigger a preview when restoring an enabled intensity. The firmware does not expose ownership of a setting change. If someone independently chooses the same alternate intensity while a journal is pending, that change is indistinguishable from the interrupted write.
+
+CoreBluetooth restoration can deliver an existing peripheral without the Swift or DTLS state that created it. The app cancels the recovered connection. A new request initiates a fresh authenticated session and checks its journal. The app does not replay an interrupted alert on relaunch.
+
+Preferred thresholds and patterns live locally. Diagnostic history is bounded to 100 recent operations and records only fixed action names, the pattern kind and count, stage results, timing and sanitized error messages. The optional label is passed only to a local notification. The app does not include telemetry or a network client. Runtime adapters use protocol injection for the mock band, recovery journal and test key store.
